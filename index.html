@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Game Maker player</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1 id="title">Game Maker player</h1>
+  <div class="tools">
+    <button id="new-game" title="Start the pack again from the beginning (its save is kept until you save over it)">New game</button>
+    <button id="mute" title="Sound on or off">Sound on</button>
+    <label class="button" title="A folder with a pack.json in it">Open folder<input id="pick-folder" type="file" webkitdirectory hidden></label>
+    <label class="button" title="A pack zipped up, pack.json at the top or in one folder">Open .zip<input id="pick-zip" type="file" accept=".zip" hidden></label>
+    <button id="check" title="Plays the demo's recorded play-through and compares the state hash with the deck's">Check replay</button>
+  </div>
+</header>
+
+<main>
+  <div id="screen-wrap">
+    <canvas id="screen" width="320" height="240"></canvas>
+    <div id="overlay" hidden>
+      <p id="overlay-text"></p>
+      <button id="overlay-button">Continue</button>
+    </div>
+  </div>
+  <p id="hints">Loading…</p>
+  <p id="status" role="status"></p>
+
+  <div id="pads" aria-label="On-screen keys">
+    <div class="dpad">
+      <button data-key="up" class="up" aria-label="Up">▲</button>
+      <button data-key="left" class="left" aria-label="Left">◀</button>
+      <button data-key="right" class="right" aria-label="Right">▶</button>
+      <button data-key="down" class="down" aria-label="Down">▼</button>
+    </div>
+    <div class="ab">
+      <button data-key="b" class="b" aria-label="Esc">Esc</button>
+      <button data-key="a" class="a" aria-label="Enter">Enter</button>
+    </div>
+  </div>
+</main>
+
+<script src="demo-pack.js"></script>
+<script src="gm.js"></script>
+<script src="player.js"></script>
+</body>
+</html>

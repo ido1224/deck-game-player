@@ -1,0 +1,134 @@
+/* The deck's theme (theme/README.md): black, orange, blue for focus, red for failures. */
+:root {
+  --bg: #000000;
+  --orange: #ff8a1f;
+  --dim: #b36012;
+  --dark: #5c3008;
+  --blue: #5ec8ff;
+  --red: #ff4d3d;
+  --font: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--orange);
+  font: 14px/1.4 var(--font);
+}
+
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--dark);
+}
+
+h1 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.tools { display: flex; flex-wrap: wrap; gap: 6px; }
+
+button, .button {
+  font: inherit;
+  color: var(--orange);
+  background: transparent;
+  border: 1px solid var(--dim);
+  border-radius: 3px;
+  padding: 5px 10px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+button:hover, .button:hover { border-color: var(--orange); }
+button:focus-visible, .button:focus-within { outline: 2px solid var(--blue); outline-offset: 1px; }
+button:active { background: var(--dark); }
+
+main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 14px;
+  gap: 8px;
+}
+
+#screen-wrap { position: relative; }
+
+#screen {
+  display: block;
+  width: 640px;   /* player.js sets the largest whole-number scale that fits */
+  height: 480px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  background: #000;
+  border: 1px solid var(--dark);
+}
+
+#overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: rgba(0, 0, 0, 0.82);
+  text-align: center;
+  padding: 16px;
+}
+#overlay[hidden] { display: none; }
+#overlay p { margin: 0; max-width: 34em; white-space: pre-wrap; }
+#overlay.error p { color: var(--red); }
+
+#hints { margin: 0; color: var(--dim); min-height: 1.4em; }
+#status { margin: 0; min-height: 1.4em; color: var(--blue); }
+#status.bad { color: var(--red); }
+
+/* On-screen keys: only on touch screens. */
+#pads {
+  display: none;
+  width: 100%;
+  max-width: 480px;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 6px;
+  touch-action: none;
+}
+@media (pointer: coarse) {
+  #pads { display: flex; }
+  header .tools button#check { display: none; }
+}
+
+.dpad {
+  display: grid;
+  grid-template: repeat(3, 56px) / repeat(3, 56px);
+}
+.dpad button, .ab button {
+  font-size: 18px;
+  padding: 0;
+  touch-action: none;
+}
+.dpad .up { grid-area: 1 / 2; }
+.dpad .left { grid-area: 2 / 1; }
+.dpad .right { grid-area: 2 / 3; }
+.dpad .down { grid-area: 3 / 2; }
+
+.ab { display: flex; gap: 14px; align-items: center; }
+.ab button { width: 76px; height: 76px; border-radius: 50%; font-size: 15px; }
+.ab .a { border-color: var(--orange); }
+.ab .b { width: 60px; height: 60px; }
