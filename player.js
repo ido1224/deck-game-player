@@ -1,6 +1,7 @@
 // The browser player (Game Maker 1): loads a pack, runs the WebAssembly engine (gm.js) every
 // animation frame, and draws its 320x240 frame on the canvas with crisp pixels. Keys: arrows,
 // Enter, Esc, letters (runes) and Backspace, as on the deck; on-screen keys on touch screens.
+// Keys held down count too (the sledge chase, D38): A/D or the arrows steer, W pushes, S brakes.
 (() => {
   "use strict";
 
@@ -10,6 +11,14 @@
     ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right",
     Enter: "a", Escape: "b", Backspace: "erase",
   };
+  // Held keys (gm_tick's `held`), by KeyboardEvent.code so a layout or Caps Lock doesn't matter.
+  const HELD = { left: 1, right: 2, push: 4, brake: 8 };
+  const HELD_CODES = {
+    ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right",
+    ArrowUp: "push", KeyW: "push", ArrowDown: "brake", KeyS: "brake",
+  };
+  // The on-screen d-pad holds these too.
+  const PAD_HELD = { left: "left", right: "right", up: "push", down: "brake" };
   const SAVE_PREFIX = "gm-save:";
 
   const $ = (id) => document.getElementById(id);
@@ -21,6 +30,9 @@
   let bundled = "";        // the bundled pack's name, when that's what's playing
   let running = false;
   let keys = 0, text = "";
+  const heldKeys = new Set();   // keyboard codes down now
+  const heldPads = new Map();   // on-screen pads down now: pointerId -> held name
+  let fightShown = null;
   let last = 0;
   let hintsShown = "";
 
@@ -140,10 +152,16 @@
     const k = keys, t = text;
     keys = 0;
     text = "";
-    withString(t, (p) => gm._gm_tick(dt, k, p));
+    withString(t, (p) => gm._gm_tick(dt, k, p, heldMask()));
     if (gm._gm_render(0)) draw();
     const h = str(gm._gm_hints());
     if (h !== hintsShown) $("hints").textContent = hintsShown = h;
+    const fight = str(gm._gm_fight_type());
+    if (fight !== fightShown) {
+      fightShown = fight;
+      document.body.dataset.fight = fight;  // style.css shows the sledge's J/K/L pads
+      fit();
+    }
     if (gm._gm_wants_quit()) {  // "Quit" in the game's menu: save, as the deck does
       running = false;
       const saved = gm._gm_save();
@@ -153,6 +171,14 @@
   }
 
   // ---- Keys.
+  function heldMask() {
+    let m = 0;
+    for (const c of heldKeys) m |= HELD[HELD_CODES[c]];
+    for (const n of heldPads.values()) m |= HELD[n];
+    return m;
+  }
+  addEventListener("keyup", (e) => heldKeys.delete(e.code));
+  addEventListener("blur", () => { heldKeys.clear(); heldPads.clear(); });  // a key let go in another window
   function press(name) {
     sound.wake();
     keys |= KEY[name];
@@ -164,6 +190,7 @@
       if (e.key === "Enter" && overlayAction) { e.preventDefault(); $("overlay-button").click(); }
       return;
     }
+    if (HELD_CODES[e.code]) heldKeys.add(e.code);
     const name = CODES[e.key];
     if (name) {
       e.preventDefault();
@@ -173,13 +200,22 @@
       if (text.length < 7) text += e.key.toLowerCase();
     }
   });
-  for (const b of document.querySelectorAll("#pads button")) {
+  for (const b of document.querySelectorAll("#pads button[data-letter]")) {
+    // J/K/L (the sledge): typed once per touch, as on a keyboard.
+    b.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      sound.wake();
+      if (text.length < 7) text += b.dataset.letter;
+    });
+  }
+  for (const b of document.querySelectorAll("#pads button[data-key]")) {
     b.addEventListener("pointerdown", (e) => {
       e.preventDefault();
       press(b.dataset.key);
+      if (PAD_HELD[b.dataset.key]) heldPads.set(e.pointerId, PAD_HELD[b.dataset.key]);
       // Held: repeat like a held key on the deck (first after 300 ms, then every 120 ms).
       let timer = setTimeout(function again() { press(b.dataset.key); timer = setTimeout(again, 120); }, 300);
-      const up = () => { clearTimeout(timer); b.removeEventListener("pointerup", up); b.removeEventListener("pointerleave", up); };
+      const up = () => { clearTimeout(timer); heldPads.delete(e.pointerId); b.removeEventListener("pointerup", up); b.removeEventListener("pointerleave", up); };
       b.addEventListener("pointerup", up);
       b.addEventListener("pointerleave", up);
     });
@@ -246,28 +282,30 @@
     }
   });
 
-  // Plays the bundled demo's replay (16 ms frames, no sound) and compares the hash with the one
+  // Plays the bundled pack's replays (16 ms frames, no sound) and compares each hash with the one
   // the tests, the simulator and the deck end on. Then the game continues from its save.
   function checkReplay() {
-    const script = window.GM_REPLAYS[bundled];
     running = false;
     gm._gm_save();
     sound.stop();
-    const t0 = performance.now();
-    const ok = withString(packDir, (pd) => withString(script, (sp) => gm._gm_replay(pd, sp)));
-    const ms = Math.round(performance.now() - t0);
-    const result = { ok: !!ok, frames: gm._gm_replay_frames(), hash: hex(gm._gm_hash()), expected: hex(gm._gm_replay_expected()) };
-    if (!ok) {
-      result.error = str(gm._gm_error());
-      setStatus("Replay stopped: " + result.error, true);
-    } else {
-      result.match = result.hash === result.expected;
-      setStatus(`Replay: ${result.frames} frames (${(result.frames * 0.016).toFixed(1)} s of play) in ${ms} ms, hash ${result.hash}` +
-        (result.match ? ", the same as the deck and the simulator ✓" : `, expected ${result.expected} ✗`), !result.match);
+    const results = [];
+    for (const [name, script] of Object.entries(window.GM_REPLAYS[bundled])) {
+      const t0 = performance.now();
+      const ok = withString(packDir, (pd) => withString(script, (sp) => gm._gm_replay(pd, sp)));
+      const r = { name, ok: !!ok, ms: Math.round(performance.now() - t0), frames: gm._gm_replay_frames(),
+        hash: hex(gm._gm_hash()), expected: hex(gm._gm_replay_expected()) };
+      if (!ok) r.error = str(gm._gm_error());
+      else r.match = r.hash === r.expected;
+      results.push(r);
     }
-    window.gmReplayResult = result;  // for the headless page test
+    const bad = results.find((r) => !r.ok || !r.match);
+    setStatus(results.map((r) => !r.ok ? `${r.name}: stopped: ${r.error}` :
+      `${r.name}: ${(r.frames * 0.016).toFixed(1)} s of play in ${r.ms} ms, hash ${r.hash} ` + (r.match ? "✓" : `✗ (expected ${r.expected})`)).join(" · ") +
+      (bad ? "" : " — the same as the deck and the simulator"), !!bad);
+    // For the headless page test: the first (the demo's play-through), and all of them.
+    window.gmReplayResult = Object.assign({}, results[0], { all: results });
     begin(true);
-    return result;
+    return results;
   }
   $("check").addEventListener("click", checkReplay);
   // A clicked button gives the keys back to the game: otherwise Enter would click it again
@@ -277,7 +315,7 @@
 
   // ---- Scale: the largest whole number that fits (crisp pixels); fractional on small phones.
   function fit() {
-    const pads = getComputedStyle($("pads")).display !== "none" ? 220 : 0;
+    const pads = getComputedStyle($("pads")).display !== "none" ? (fightShown === "sledge" ? 280 : 220) : 0;
     const room = Math.min(innerWidth - 30, (innerHeight - 150 - pads) * W / H);
     const s = room >= W ? Math.floor(room / W) : Math.max(room / W, 0.5);
     canvas.style.width = W * s + "px";
@@ -296,6 +334,7 @@
     },
   }).then((m) => {
     gm = m;
+    window.gmDebug = { sledgeX: () => gm._gm_sledge_x() };  // for the headless page test
     const packs = window.GM_PACKS || {};
     const want = new URLSearchParams(location.search).get("pack");
     const name = packs[want] ? want : Object.keys(packs)[0];

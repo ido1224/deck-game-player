@@ -14,7 +14,7 @@
     <button id="mute" title="Sound on or off">Sound on</button>
     <label class="button" title="A folder with a pack.json in it">Open folder<input id="pick-folder" type="file" webkitdirectory hidden></label>
     <label class="button" title="A pack zipped up, pack.json at the top or in one folder">Open .zip<input id="pick-zip" type="file" accept=".zip" hidden></label>
-    <button id="check" title="Plays the demo's recorded play-through and compares the state hash with the deck's">Check replay</button>
+    <button id="check" title="Plays the demo's recorded play-throughs and compares their state hashes with the deck's">Check replay</button>
   </div>
 </header>
 
@@ -35,6 +35,11 @@
       <button data-key="left" class="left" aria-label="Left">◀</button>
       <button data-key="right" class="right" aria-label="Right">▶</button>
       <button data-key="down" class="down" aria-label="Down">▼</button>
+    </div>
+    <div class="jkl" aria-label="Sledge: jump, lantern, flare">
+      <button data-letter="j" aria-label="J: jump, spin">J<small>jump</small></button>
+      <button data-letter="k" aria-label="K: lantern">K<small>lantern</small></button>
+      <button data-letter="l" aria-label="L: flare">L<small>flare</small></button>
     </div>
     <div class="ab">
       <button data-key="b" class="b" aria-label="Esc">Esc</button>

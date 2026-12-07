@@ -132,3 +132,13 @@ main {
 .ab button { width: 76px; height: 76px; border-radius: 50%; font-size: 15px; }
 .ab .a { border-color: var(--orange); }
 .ab .b { width: 60px; height: 60px; }
+
+/* The sledge chase's J/K/L (jump and spin, lantern, flare): a row under the pads, only while it runs. */
+#pads { flex-wrap: wrap; row-gap: 10px; }
+.jkl { display: none; order: 3; width: 100%; justify-content: center; gap: 14px; }
+body[data-fight="sledge"] .jkl { display: flex; }
+.jkl button {
+  width: 72px; height: 52px; padding: 0; font-size: 18px; touch-action: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1;
+}
+.jkl button small { font-size: 10px; color: var(--dim); }
